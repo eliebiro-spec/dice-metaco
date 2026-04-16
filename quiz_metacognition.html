@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz – La Métacognition</title>
+<style>
+  :root {
+    --coral: #D85A30;
+    --coral-light: #FAECE7;
+    --coral-dark: #993C1D;
+    --coral-deep: #712B13;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-dark: #0F6E56;
+    --indigo: #534AB7;
+    --indigo-light: #EEEDFE;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --gray-100: #F5F5F3;
+    --gray-200: #E8E8E5;
+    --text: #1a1a18;
+    --text-muted: #666663;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #F5F0EE;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .app { flex: 1; max-width: 720px; margin: 0 auto; padding: 20px 16px 80px; width: 100%; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .home-hero {
+    background: var(--coral);
+    border-radius: var(--radius);
+    padding: 36px 28px 28px;
+    color: var(--coral-light);
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .home-hero::before {
+    content: '◉';
+    position: absolute; right: 18px; top: 10px;
+    font-size: 96px; opacity: 0.1; color: white;
+  }
+  .home-hero-tag { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #F0997B; margin-bottom: 10px; }
+  .home-hero h1 { font-size: 23px; font-weight: 600; line-height: 1.3; margin-bottom: 8px; color: #fff; }
+  .home-hero p { font-size: 14px; line-height: 1.6; color: #F0997B; }
+
+  .levels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .level-card { background: white; border-radius: var(--radius-sm); padding: 14px 12px; border: 1px solid var(--gray-200); text-align: center; position: relative; }
+  .level-card .lc-icon { font-size: 22px; margin-bottom: 6px; }
+  .level-card .lc-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .level-card .lc-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+  .level-card.locked { opacity: 0.5; }
+  .level-card.unlocked .lc-name { color: var(--coral-dark); }
+  .level-card.completed { border-color: var(--coral); background: var(--coral-light); }
+  .level-card .lc-check { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; background: var(--coral); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; }
+
+  .btn { display: block; width: 100%; padding: 14px 20px; border-radius: var(--radius-sm); border: none; font-size: 15px; font-weight: 600; cursor: pointer; text-align: center; transition: transform 0.1s, opacity 0.1s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--coral); color: white; }
+  .btn-primary:hover { background: var(--coral-dark); }
+  .btn-secondary { background: white; color: var(--text); border: 1px solid var(--gray-200); }
+  .btn-secondary:hover { background: var(--gray-100); }
+  .btn-danger { background: white; color: var(--red); border: 1px solid #F09595; }
+  .btn-danger:hover { background: var(--red-light); }
+
+  .info-box { background: white; border-radius: var(--radius-sm); padding: 14px 16px; border: 1px solid var(--gray-200); font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; }
+  .info-box strong { color: var(--text); }
+
+  .quiz-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 12px 16px; background: white; border-radius: var(--radius-sm); border: 1px solid var(--gray-200); }
+  .quiz-level-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; }
+  .tag-decouvre { background: var(--teal-light); color: var(--teal-dark); }
+  .tag-alaise { background: var(--coral-light); color: var(--coral-dark); }
+  .tag-expert { background: var(--indigo-light); color: #3C3489; }
+  .quiz-progress-text { font-size: 13px; font-weight: 600; color: var(--text); }
+  .quiz-score-mini { font-size: 12px; color: var(--text-muted); }
+
+  .progress-bar { height: 5px; background: var(--gray-200); border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--coral); border-radius: 3px; transition: width 0.3s; }
+
+  .question-card { background: white; border-radius: var(--radius); border: 1px solid var(--gray-200); padding: 22px 20px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .question-num { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 10px; }
+  .question-text { font-size: 16px; font-weight: 500; line-height: 1.55; color: var(--text); }
+
+  .answers-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .answer-btn { width: 100%; padding: 13px 16px; background: white; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 14px; text-align: left; cursor: pointer; color: var(--text); line-height: 1.4; transition: border-color 0.15s, background 0.15s; display: flex; gap: 10px; align-items: flex-start; }
+  .answer-btn:hover:not(:disabled) { border-color: var(--coral); background: var(--coral-light); }
+  .answer-btn .ans-letter { min-width: 24px; height: 24px; border-radius: 50%; background: var(--gray-100); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+  .answer-btn.correct { border-color: var(--teal); background: var(--teal-light); }
+  .answer-btn.correct .ans-letter { background: var(--teal); color: white; }
+  .answer-btn.wrong { border-color: var(--red); background: var(--red-light); }
+  .answer-btn.wrong .ans-letter { background: var(--red); color: white; }
+  .answer-btn.dimmed { opacity: 0.42; }
+  .answer-btn:disabled { cursor: not-allowed; }
+
+  .feedback-box { border-radius: var(--radius-sm); padding: 14px 16px; font-size: 13px; line-height: 1.6; margin-bottom: 14px; display: none; }
+  .feedback-box.correct { background: var(--teal-light); border: 1px solid #5DCAA5; color: #085041; }
+  .feedback-box.wrong { background: var(--red-light); border: 1px solid #F09595; color: #A32D2D; }
+  .feedback-box .fb-verdict { font-weight: 700; margin-bottom: 4px; font-size: 14px; }
+
+  .result-hero { border-radius: var(--radius); padding: 28px 22px; text-align: center; margin-bottom: 16px; }
+  .result-hero.pass { background: var(--coral); color: white; }
+  .result-hero.fail { background: #F5F5F3; border: 1px solid var(--gray-200); }
+  .result-score { font-size: 56px; font-weight: 700; line-height: 1; margin: 8px 0 4px; }
+  .result-hero.pass .result-score { color: white; }
+  .result-hero.fail .result-score { color: var(--text); }
+  .result-label { font-size: 14px; opacity: 0.8; }
+  .result-verdict { font-size: 18px; font-weight: 600; margin-top: 10px; }
+
+  .errors-section { margin-bottom: 16px; }
+  .errors-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 10px; }
+  .error-item { background: white; border-radius: var(--radius-sm); border: 1px solid var(--gray-200); border-left: 3px solid var(--red); padding: 14px 16px; margin-bottom: 10px; font-size: 13px; line-height: 1.6; }
+  .error-q { font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .error-yours { color: var(--red); margin-bottom: 3px; }
+  .error-correct { color: var(--teal-dark); font-weight: 600; margin-bottom: 4px; }
+  .error-explain { color: var(--text-muted); font-style: italic; }
+
+  .badge-screen { text-align: center; padding: 30px 20px; }
+  .badge-icon { width: 120px; height: 120px; border-radius: 50%; background: var(--coral); display: flex; align-items: center; justify-content: center; font-size: 52px; margin: 0 auto 20px; box-shadow: 0 0 0 8px var(--coral-light), 0 0 0 16px #f5d5c8; }
+  .badge-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+  .badge-msg { font-size: 15px; color: var(--text-muted); line-height: 1.6; max-width: 480px; margin: 0 auto 24px; }
+  .badge-msg strong { color: var(--coral-dark); }
+  .stars { font-size: 28px; margin-bottom: 16px; letter-spacing: 4px; }
+  .badge-level-tags { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+  .badge-level-tags span { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .badge-buttons { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 0 auto; }
+
+  footer { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(245,240,238,0.95); backdrop-filter: blur(6px); text-align: center; padding: 10px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--gray-200); z-index: 10; }
+  footer span { color: var(--coral-dark); font-weight: 600; }
+
+  @media (max-width: 480px) {
+    .levels-grid { grid-template-columns: 1fr; }
+    .home-hero h1 { font-size: 20px; }
+    .question-text { font-size: 15px; }
+    .result-score { font-size: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="screen-home" class="screen active">
+  <div class="app">
+    <div class="home-hero">
+      <div class="home-hero-tag">Neuroéducation · Quiz formatif</div>
+      <h1>La Métacognition</h1>
+      <p>Apprendre à penser sur sa propre pensée — réflexivité, stratégies et autorégulation appliquées à l'éducation.</p>
+    </div>
+    <div class="info-box">
+      <strong>Comment ça marche ?</strong> 10 questions aléatoires par niveau · Score minimum <strong>80%</strong> pour passer au suivant · Correction formative détaillée · Badge final après les 3 niveaux.
+    </div>
+    <div class="levels-grid" id="levels-grid"></div>
+    <button class="btn btn-primary" id="btn-start" onclick="startCurrentLevel()">Commencer →</button>
+  </div>
+</div>
+
+<div id="screen-quiz" class="screen">
+  <div class="app">
+    <div class="quiz-header">
+      <span class="quiz-level-tag" id="quiz-level-tag">Je découvre</span>
+      <span class="quiz-progress-text" id="quiz-progress">Q 1/10</span>
+      <span class="quiz-score-mini" id="quiz-score-mini">Score : 0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="question-card">
+      <div class="question-num" id="q-num">Question 1</div>
+      <div class="question-text" id="q-text"></div>
+    </div>
+    <div class="answers-list" id="answers-list"></div>
+    <div class="feedback-box" id="feedback-box">
+      <div class="fb-verdict" id="fb-verdict"></div>
+      <div id="fb-explain"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-next" style="display:none" onclick="nextQuestion()">Question suivante →</button>
+  </div>
+</div>
+
+<div id="screen-results" class="screen">
+  <div class="app">
+    <div class="result-hero" id="result-hero">
+      <div id="result-emoji" style="font-size:36px; margin-bottom:6px;"></div>
+      <div class="result-score" id="result-score"></div>
+      <div class="result-label">de réussite</div>
+      <div id="result-prog-bar" style="margin:12px 0 6px; height:8px; background:rgba(255,255,255,0.25); border-radius:4px; overflow:hidden;">
+        <div id="result-prog-fill" style="height:100%; border-radius:4px; transition:width 0.6s ease; background:rgba(255,255,255,0.85); width:0%;"></div>
+      </div>
+      <div class="result-verdict" id="result-verdict"></div>
+    </div>
+    <div class="errors-section" id="errors-section" style="display:none">
+      <div class="errors-title">📋 Révision des erreurs</div>
+      <div id="errors-list"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-next-level" onclick="nextLevelOrBadge()" style="margin-bottom:10px"></button>
+    <button class="btn btn-secondary" onclick="retryLevel()">↺ Réessayer ce niveau</button>
+  </div>
+</div>
+
+<div id="screen-badge" class="screen">
+  <div class="app">
+    <div class="badge-screen">
+      <div class="badge-icon">🪞</div>
+      <div class="stars">★ ★ ★</div>
+      <div class="badge-title">Expertise atteinte !</div>
+      <div class="badge-level-tags">
+        <span style="background:var(--teal-light);color:var(--teal-dark);">✓ Je découvre</span>
+        <span style="background:var(--coral-light);color:var(--coral-dark);">✓ Je suis à l'aise</span>
+        <span style="background:var(--indigo-light);color:#3C3489;">✓ J'approche de l'expertise</span>
+      </div>
+      <div class="badge-msg">
+        Bravo, te voilà riche de nouvelles connaissances sur : <strong>La Métacognition</strong>.<br><br>
+        Tu maîtrises maintenant la réflexivité, les connaissances et compétences métacognitives, la séquence planification-monitoring-évaluation, et leurs liens avec la réussite et les inégalités. <em>Think about your thinking. 🧩</em>
+      </div>
+      <div class="badge-buttons">
+        <button class="btn btn-primary" onclick="resetAll()">↺ Recommencer depuis le début</button>
+        <button class="btn btn-danger" onclick="confirmReset()">🗑 Réinitialiser et effacer tous les scores</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Propulsé par <span>Elie Biro</span></footer>
+
+<script>
+const QUESTIONS = {
+
+  decouvre: [
+    {
+      q: "Qu'est-ce que la métacognition, en une phrase ?",
+      a: ["Penser sur sa propre pensée et ses processus d'apprentissage","Mémoriser des stratégies pédagogiques pour les appliquer","Évaluer les connaissances des élèves en fin de séquence","Réfléchir aux contenus disciplinaires de façon approfondie"],
+      correct: 0,
+      explain: "La métacognition désigne la capacité à penser sur sa propre cognition — connaître ses processus mentaux, les réguler et les ajuster. La réflexivité en est l'élément central et différenciateur."
+    },
+    {
+      q: "Quel est le concept central qui distingue la métacognition des autres fonctions cognitives ?",
+      a: ["La réflexivité, c'est-à-dire penser sur ses propres processus","La mémorisation à long terme des stratégies efficaces","L'attention soutenue lors des tâches complexes","L'inhibition des réponses automatiques et des distracteurs"],
+      correct: 0,
+      explain: "La réflexivité est l'élément le plus important de la métacognition — c'est ce qui la distingue fondamentalement des autres fonctions cognitives. Elle implique un retour réflexif sur ses propres processus mentaux."
+    },
+    {
+      q: "Quelles sont les trois grandes composantes de la métacognition ?",
+      a: ["Connaissances, compétences et expériences métacognitives","Attention, mémorisation et compréhension des contenus","Planification, exécution et vérification des tâches scolaires","Motivation, engagement et autorégulation des comportements"],
+      correct: 0,
+      explain: "La métacognition repose sur trois composantes : les connaissances (savoir déclaratif), les compétences (savoir-faire procédural) et les expériences métacognitives (émotions, jugements, sentiment de familiarité)."
+    },
+    {
+      q: "Que recouvre la composante 'connaissances métacognitives' ?",
+      a: ["Ce qu'on sait sur son propre fonctionnement cognitif et ses stratégies","Les techniques qu'on sait appliquer pour réguler son apprentissage","Les émotions ressenties pendant une tâche intellectuelle difficile","Les notes et évaluations reçues au fil des apprentissages scolaires"],
+      correct: 0,
+      explain: "Les connaissances métacognitives relèvent du déclaratif : connaître ses forces et fragilités, savoir comment fonctionne la mémoire, la MdT, identifier les stratégies pertinentes selon les tâches."
+    },
+    {
+      q: "Que recouvre la composante 'compétences métacognitives' ?",
+      a: ["Le savoir-faire procédural pour planifier, monitorer et évaluer","Ce qu'on sait sur ses propres forces et fragilités cognitives","Les émotions et jugements ressentis lors d'une tâche","Les connaissances déclaratives sur les stratégies d'apprentissage"],
+      correct: 0,
+      explain: "Les compétences métacognitives sont procédurales et techniques : elles correspondent à la capacité effective de mettre en œuvre la planification, le monitoring et l'évaluation de ses propres apprentissages."
+    },
+    {
+      q: "Quelles sont les trois étapes des compétences métacognitives ?",
+      a: ["Planification avant, monitoring pendant, évaluation après la tâche","Lecture active, relecture critique et mémorisation du contenu","Observation, hypothèse et vérification de la compréhension","Attention, encodage et récupération de l'information apprise"],
+      correct: 0,
+      explain: "Les compétences métacognitives s'organisent en trois temps : planification (avant — définir le but, choisir les stratégies), monitoring (pendant — vérifier si ça se passe comme prévu), évaluation (après — bilan et amélioration)."
+    },
+    {
+      q: "À quel gain en mois de progrès l'EEF associe-t-il la métacognition et l'autorégulation ?",
+      a: ["+ 8 mois de progrès pour un coût faible","+ 3 mois de progrès pour un coût élevé","+ 12 mois de progrès pour un coût modéré","+ 5 mois de progrès pour un coût très élevé"],
+      correct: 0,
+      explain: "L'EEF (Teaching & Learning Toolkit) classe la métacognition et l'autorégulation parmi les interventions à très fort impact : +8 mois de progrès pour un coût faible, confirmé par plusieurs méta-analyses."
+    },
+    {
+      q: "Dans quelle zone du cerveau se situe principalement le substrat de la métacognition ?",
+      a: ["Le lobe frontal, qui est aussi l'un des derniers à maturer","Le lobe occipital, spécialisé dans le traitement visuel","Le cervelet, responsable des automatismes et de la coordination","L'amygdale, centre du traitement émotionnel et de la peur"],
+      correct: 0,
+      explain: "La métacognition est principalement ancrée dans le lobe frontal (et le cortex préfrontal). C'est l'une des zones qui met le plus de temps à maturer — jusqu'à 22-25 ans — ce qui a des implications importantes pour l'éducation."
+    },
+    {
+      q: "Pourquoi le substrat frontal de la métacognition implique-t-il de 'commencer tôt' ?",
+      a: ["Parce que le cerveau est plus plastique tôt, permettant un meilleur développement","Parce que la métacognition s'acquiert uniquement à l'école maternelle","Parce que les adolescents n'ont plus de plasticité pour apprendre","Parce que commencer tôt évite le développement de mauvaises habitudes"],
+      correct: 0,
+      explain: "Connaître la plasticité cérébrale et le long temps de maturation du lobe frontal (jusqu'à 22-25 ans) invite à commencer tôt le développement métacognitif pour profiter des fenêtres de plasticité optimale."
+    },
+    {
+      q: "Dès quel âge observe-t-on des manifestations de la métacognition chez l'enfant ?",
+      a: ["Dès la maternelle, par exemple savoir qu'un bavardage peut distraire","Uniquement à partir de 10 ans en primaire supérieur","Seulement à l'adolescence, avec la maturation du lobe frontal","À l'âge adulte uniquement, vers 20-22 ans au minimum"],
+      correct: 0,
+      explain: "Des formes de métacognition apparaissent dès la maternelle : un jeune enfant sait par exemple qu'un camarade qui bavarde peut le déranger. La métacognition se développe progressivement bien avant l'adolescence."
+    },
+    {
+      q: "Que signifie 'planifier' dans le cadre des compétences métacognitives ?",
+      a: ["Définir le but, choisir les stratégies avant de démarrer une tâche","Vérifier en cours de route si tout se passe comme prévu","Évaluer le résultat obtenu et identifier les axes d'amélioration","Mémoriser les étapes d'une leçon avant de commencer à travailler"],
+      correct: 0,
+      explain: "La planification métacognitive répond aux questions : Quel est le but ? Comment y arriver ? Quelles stratégies utiliser ? Que dois-je mobiliser avant de me lancer ? C'est le temps de l'anticipation stratégique."
+    },
+    {
+      q: "Que signifie 'monitorer' dans le cadre des compétences métacognitives ?",
+      a: ["Surveiller en temps réel si la tâche se déroule comme prévu","Évaluer le résultat final de la tâche effectuée","Planifier les prochaines étapes de l'apprentissage","Mémoriser les erreurs commises pour ne pas les répéter"],
+      correct: 0,
+      explain: "Le monitoring est la surveillance active pendant la tâche : 'Est-ce que tout se passe bien comme prévu ?' Il implique d'avoir planifié au préalable pour avoir un référentiel de comparaison."
+    },
+    {
+      q: "Que signifie 'évaluer' après une tâche dans le cadre métacognitif ?",
+      a: ["Faire le bilan de ce qu'on a appris et de comment on pourrait s'améliorer","Donner une note ou un score à sa propre performance","Comparer ses résultats à ceux des autres élèves de la classe","Vérifier si la stratégie utilisée était bien la plus connue"],
+      correct: 0,
+      explain: "L'évaluation métacognitive post-tâche répond à : Qu'ai-je appris ? Comment l'ai-je appris ? Le résultat est-il en adéquation avec mes prévisions ? Comment m'améliorer ? Puis-je gagner en efficacité ?"
+    },
+    {
+      q: "Quel est le processus 'bottom-up' dans le contrôle métacognitif ?",
+      a: ["On supervise spontanément quand on détecte une erreur ou difficulté","On anticipe les erreurs possibles avant de commencer la tâche","On vérifie systématiquement si l'objectif initial a été atteint","On compare le résultat obtenu au résultat escompté à l'avance"],
+      correct: 0,
+      explain: "Le contrôle bottom-up est réactif : on supervise quand on voit une erreur — c'est une détection en cours de route. Le contrôle top-down est lui proactif : on vérifie intentionnellement si une erreur est présente."
+    },
+    {
+      q: "Qu'est-ce que le questionnaire 'Junior Metacognitive Awareness Inventory' permet de mesurer ?",
+      a: ["Les connaissances et compétences métacognitives des élèves à partir de 8 ans","Le niveau de motivation scolaire intrinsèque des élèves","Le fonctionnement de la mémoire de travail des apprenants","Les préférences pédagogiques des enseignants dans leur classe"],
+      correct: 0,
+      explain: "Le Junior Metacognitive Awareness Inventory (Kim et al., 2017 ; Sperling et al., 2002) est un questionnaire d'auto-évaluation validé dès 8 ans, qui permet de mesurer les connaissances et compétences métacognitives des élèves."
+    },
+    {
+      q: "Quelle grande question pédagogique pose la recherche sur la métacognition ?",
+      a: ["Avons-nous réellement appris aux élèves à se poser des questions sur eux-mêmes ?","Les élèves sont-ils capables de mémoriser sans stratégie explicite ?","Les enseignants connaissent-ils bien les neurosciences cognitives ?","Les manuels scolaires intègrent-ils des outils métacognitifs suffisants ?"],
+      correct: 0,
+      explain: "La grande question centrale est : avons-nous appris aux élèves à se poser des questions sur leur propre apprentissage ? Malgré l'abondance des données scientifiques, les compétences métacognitives sont très peu enseignées explicitement."
+    },
+    {
+      q: "Quel est le lien établi entre métacognition et réduction des inégalités scolaires ?",
+      a: ["Enseigner la MC peut réduire l'écart entre élèves de SSE différents","La MC bénéficie uniquement aux élèves déjà en réussite scolaire","La MC creuse les inégalités car elle favorise les bons apprenants","Il n'existe aucun lien prouvé entre MC et inégalités scolaires"],
+      correct: 0,
+      explain: "La thèse de Maximino Pinheiro porte précisément sur ce lien : métacognition – réussite éducative – inégalités. Les interventions métacognitives peuvent réduire l'écart entre élèves de statuts socioéconomiques différents."
+    },
+    {
+      q: "Combien de méta-analyses existe-t-il sur la métacognition selon les recherches récentes ?",
+      a: ["Au moins 5 méta-analyses depuis 2018, portant sur des centaines d'études","Seulement 1 ou 2 méta-analyses de qualité suffisante disponibles","Aucune méta-analyse car les études sont trop hétérogènes","Une dizaine de méta-analyses, mais toutes contradictoires entre elles"],
+      correct: 0,
+      explain: "La recherche sur la MC est robuste : au moins 5 méta-analyses depuis 2018, portant sur des centaines d'études et des centaines de milliers d'élèves — avec une convergence claire sur l'efficacité des interventions métacognitives."
+    },
+    {
+      q: "Que représentent les connaissances sur les 'personnes' dans la taxonomie métacognitive ?",
+      a: ["Connaître ses propres forces et fragilités en tant qu'apprenant","Connaître les personnes utiles pour obtenir de l'aide","Savoir évaluer les compétences des autres élèves","Comprendre le fonctionnement général du cerveau humain"],
+      correct: 0,
+      explain: "La dimension 'personnes' des connaissances métacognitives inclut la connaissance de soi comme apprenant : ses forces, ses fragilités, ses préférences — mais aussi les connaissances sur la cognition en général (mémoire, MdT, inhibition)."
+    },
+    {
+      q: "Que représentent les connaissances sur les 'tâches' dans la taxonomie métacognitive ?",
+      a: ["Savoir que certaines tâches demandent plus de ressources cognitives que d'autres","Connaître toutes les tâches scolaires par cœur avant de commencer","Savoir combien de temps il faut pour réaliser chaque exercice","Identifier les tâches faciles pour les déléguer aux autres élèves"],
+      correct: 0,
+      explain: "Les connaissances sur les tâches consistent à savoir que certaines activités, exercices ou tâches demandent plus de ressources cognitives que d'autres — permettant d'adapter sa préparation et ses stratégies en conséquence."
+    },
+    {
+      q: "Que représentent les connaissances sur les 'stratégies' dans la taxonomie métacognitive ?",
+      a: ["Savoir quelles stratégies sont plus pertinentes selon le type de tâche","Connaître toutes les stratégies pédagogiques existantes","Savoir appliquer une seule stratégie universelle efficacement","Mémoriser les stratégies recommandées par les enseignants"],
+      correct: 0,
+      explain: "Les connaissances stratégiques consistent à savoir que certaines stratégies sont plus pertinentes que d'autres selon la tâche — et à être capable de reconnaître et choisir la stratégie efficace associée à la situation."
+    },
+    {
+      q: "Qu'est-ce qu'un 'modelage' de la pensée métacognitive par l'enseignant ?",
+      a: ["Rendre visible sa propre pensée métacognitive à voix haute devant les élèves","Modéliser des comportements disciplinaires positifs en classe","Corriger les erreurs métacognitives des élèves à leur place","Montrer des exemples de bonnes stratégies dans des vidéos"],
+      correct: 0,
+      explain: "Le modelage métacognitif consiste à mettre un haut-parleur sur sa propre pensée métacognitive — verbaliser comment on planifie, surveille et évalue sa propre cognition. Ce n'est pas seulement lever l'implicite, c'est le rendre audible."
+    },
+    {
+      q: "Qu'est-ce que l'explicitation dans le contexte de l'enseignement de la métacognition ?",
+      a: ["Rendre visible et conscient ce qui reste habituellement implicite dans l'apprentissage","Expliquer uniquement les contenus disciplinaires de façon détaillée","Corriger chaque erreur des élèves de manière systématique","Donner des instructions claires pour chaque tâche à réaliser"],
+      correct: 0,
+      explain: "L'explicitation consiste à rendre visible et conscient ce qui reste habituellement implicite — les stratégies, les raisonnements, les processus de régulation. C'est un des quatre points clés du toolkit EEF sur la métacognition."
+    },
+    {
+      q: "Quel est le paradoxe central identifié dans la recherche sur la métacognition en éducation ?",
+      a: ["Beaucoup de preuves scientifiques mais très peu d'enseignement explicite en classe","Les données prouvent que la MC n'améliore pas vraiment la réussite","Les enseignants enseignent beaucoup la MC mais sans résultats probants","La MC est efficace uniquement avec les élèves déjà en réussite"],
+      correct: 0,
+      explain: "Le paradoxe est frappant : malgré l'abondance des données scientifiques sur l'efficacité de la métacognition, les compétences métacognitives restent très peu enseignées explicitement dans les classes — aucune donnée française sur ce point."
+    },
+    {
+      q: "Quel concept de Flavell est associé à l'origine de la recherche sur la métacognition ?",
+      a: ["Il est considéré comme le père de la métacognition comme champ de recherche","Il a inventé l'autorégulation comme concept pédagogique principal","Il a développé les premières méta-analyses en sciences de l'éducation","Il a formalisé le modèle de la mémoire à long terme en trois phases"],
+      correct: 0,
+      explain: "Flavell est considéré comme le père fondateur du champ de recherche sur la métacognition. Ses travaux pionniers sur la conscience de sa propre cognition ont structuré le domaine dès les années 1970-1980."
+    },
+    {
+      q: "Quel est l'impact de la métacognition selon le référentiel EEF en termes de coût et de preuves ?",
+      a: ["Coût faible, très bien étayé scientifiquement, impact de +8 mois","Coût élevé, peu de preuves disponibles, impact de +3 mois","Coût modéré, preuves limitées, impact de +5 mois","Coût nul, preuves abondantes, impact supérieur à 12 mois"],
+      correct: 0,
+      explain: "L'EEF classe la métacognition et l'autorégulation ainsi : coût faible, très bien étayé par les données scientifiques, et gain estimé à +8 mois de progrès — un des meilleurs ratios coût/bénéfice disponibles."
+    },
+    {
+      q: "Que signifie le questionnaire d'auto-évaluation comme outil métacognitif ?",
+      a: ["Un moyen de mesurer et de développer la conscience métacognitive des élèves","Un outil de notation formative remplaçant les évaluations classiques","Une technique pour comparer les élèves entre eux objectivement","Un formulaire administratif de suivi des progrès des apprenants"],
+      correct: 0,
+      explain: "Le questionnaire d'auto-évaluation est un outil double : il permet de mesurer le niveau de métacognition des élèves ET de développer cette même métacognition en forçant l'élève à réfléchir à ses propres processus."
+    },
+    {
+      q: "Pour quels niveaux scolaires dispose-t-on de plus de données sur la métacognition ?",
+      a: ["Un moyen de mesurer et développer la conscience métacognitive des élèves","Un outil de notation formative remplaçant les évaluations classiques habituelles","Une technique de comparaison des élèves entre eux de façon objective","Un formulaire administratif de suivi des progrès des apprenants scolaires"],
+      correct: 0,
+      explain: "La recherche dispose de beaucoup plus de données en fin de primaire, au collège et au lycée. Les données en maternelle sont moins nombreuses — et les données françaises spécifiques restent encore insuffisantes."
+    },
+    {
+      q: "Que signifie 'instaurer des temps de réflexion sur ses forces et fragilités' selon l'EEF ?",
+      a: ["Créer des moments où les élèves réfléchissent et discutent de leur propre apprentissage","Faire passer des tests réguliers pour identifier les faiblesses académiques","Donner aux élèves un retour oral sur leurs performances en classe","Organiser des conseils de classe pour évaluer collectivement les progrès"],
+      correct: 0,
+      explain: "L'EEF recommande d'instaurer des temps structurés où les élèves peuvent réfléchir à leurs points forts et fragilités d'apprentissage et en discuter — un des quatre leviers clés pour développer la métacognition en classe."
+    },
+    {
+      q: "Quels sont les 5 mots clés associés à la métacognition appliquée à l'éducation ?",
+      a: ["Réflexivité, connaissances MC, compétences MC, comment, pourquoi","Attention, mémoire, inhibition, flexibilité, planification","Motivation, engagement, autonomie, régulation, performance","Évaluation, notation, correction, progression, validation"],
+      correct: 0,
+      explain: "Les 5 mots clés de la métacognition appliquée à l'éducation sont : réflexivité, connaissances métacognitives, compétences métacognitives, comment (la façon d'apprendre) et pourquoi (la finalité de l'apprentissage)."
+    },
+    {
+      q: "Qu'est-ce que la ZPD dans le contexte de l'enseignement de la métacognition ?",
+      a: ["La zone où l'élève peut progresser avec aide — à cibler pour les interventions MC","La zone de confort où l'élève travaille de façon totalement autonome","La zone d'échec total où aucune intervention ne peut aider","La zone d'expertise où l'enseignant se trouve par rapport à ses élèves"],
+      correct: 0,
+      explain: "La Zone Proximale de Développement (Vygotski) s'applique à la métacognition : les interventions doivent viser ce que l'élève peut atteindre avec aide — théoriquement applicable à tous les élèves selon le toolkit EEF."
+    }
+  ],
+
+  alaise: [
+    {
+      q: "En quoi la réflexivité est-elle différente des autres fonctions cognitives ordinaires ?",
+      a: ["Elle porte sur les processus cognitifs eux-mêmes, pas uniquement sur les contenus","Elle est plus rapide et automatique que les autres fonctions cognitives","Elle s'active uniquement lors de tâches nouvelles et très difficiles","Elle remplace les autres fonctions cognitives dans les tâches complexes"],
+      correct: 0,
+      explain: "La réflexivité est méta — elle porte sur les processus cognitifs eux-mêmes, pas sur les contenus. Ce retour réflexif sur sa propre pensée est ce qui distingue fondamentalement la métacognition des autres fonctions cognitives."
+    },
+    {
+      q: "Pourquoi le monitoring exige-t-il qu'on ait d'abord planifié quelque chose ?",
+      a: ["Sans plan préalable, on n'a pas de référentiel pour savoir si ça se passe bien","Le monitoring est indépendant de la planification — il peut fonctionner seul","La planification et le monitoring sont deux processus entièrement séparés","Le monitoring précède toujours la planification dans la séquence métacognitive"],
+      correct: 0,
+      explain: "La question du monitoring — 'est-ce que tout se passe bien comme prévu ?' — implique logiquement d'avoir prévu quelque chose. Sans planification préalable, il n'y a pas de référentiel pour évaluer si on est sur la bonne voie."
+    },
+    {
+      q: "Quelle nuance existe entre contrôle top-down et contrôle bottom-up dans la régulation ?",
+      a: ["Les émotions, jugements et sentiment de familiarité ressentis pendant la tâche","Toutes les expériences scolaires vécues au fil de la scolarité complète","Les exercices pratiques réalisés pour développer la métacognition en classe","Les évaluations standardisées mesurant le niveau métacognitif global obtenu"],
+      correct: 0,
+      explain: "Le contrôle bottom-up est réactif : on supervise quand l'erreur est visible. Le top-down est proactif : on vérifie intentionnellement s'il y a une erreur, sans attendre de la voir. Les deux constituent ensemble le contrôle métacognitif."
+    },
+    {
+      q: "Pourquoi l'évaluation métacognitive post-tâche est-elle plus riche qu'une simple correction ?",
+      a: ["Elle interroge aussi comment on a appris, pas uniquement ce qui était correct","Elle remplace entièrement la nécessité de corriger les erreurs factuelles","Elle est plus rapide à mettre en œuvre qu'une correction classique","Elle permet uniquement de comparer ses résultats à ceux des autres"],
+      correct: 0,
+      explain: "L'évaluation métacognitive va au-delà de la correction : elle questionne comment on a appris, si le résultat était en adéquation avec les prévisions, comment s'améliorer, et si on peut gagner en efficacité — une réflexion sur le processus, pas seulement le produit."
+    },
+    {
+      q: "Comment la thèse de Maximino Pinheiro articule-t-elle MC, réussite et inégalités ?",
+      a: ["L'écart entre SSE+ et SSE- se creuse sans action MC, et peut se réduire avec","La MC améliore uniquement les résultats des élèves déjà en réussite","La MC creuse les inégalités car elle demande des compétences préalables","Il n'existe aucun lien empirique entre MC et réduction des inégalités scolaires"],
+      correct: 0,
+      explain: "La thèse montre que sans action métacognitive, l'écart entre élèves de SSE différents se creuse naturellement. Les interventions MC peuvent agir comme levier réducteur d'inégalités, notamment en REP et hors REP."
+    },
+    {
+      q: "Pourquoi les connaissances métacognitives peuvent-elles être 'méta-métacognitives' ?",
+      a: ["On peut avoir des connaissances sur ses propres connaissances métacognitives","Les connaissances MC dépassent toujours les compétences cognitives ordinaires","La méta-métacognition désigne la connaissance des autres apprenants","Toute connaissance mémorisée devient automatiquement métacognitive"],
+      correct: 0,
+      explain: "Les connaissances peuvent être récursives : on peut connaître son propre fonctionnement métacognitif — savoir qu'on est bon en planification mais mauvais en monitoring, par exemple. C'est le niveau méta-métacognitif."
+    },
+    {
+      q: "Pourquoi le modelage de la pensée MC par l'enseignant est-il plus puissant que simplement donner des conseils ?",
+      a: ["Il rend visible un processus invisible, ce qui le rend observable et imitable","Les conseils sont toujours efficaces — le modelage est simplement une alternative","Le modelage est réservé aux enseignants experts en neurosciences cognitives","Il évite aux enseignants d'avoir à expliquer les stratégies en détail"],
+      correct: 0,
+      explain: "La pensée métacognitive est habituellement invisible. Le modelage — verbaliser sa propre pensée métacognitive à voix haute — la rend audible et observable. Les élèves peuvent ainsi percevoir, analyser et s'approprier des processus qu'ils ne pourraient pas inférer seuls."
+    },
+    {
+      q: "Quels publics bénéficient davantage des interventions métacognitives selon la recherche ?",
+      a: ["Les données suggèrent un bénéfice plus marqué en REP et pour les SSE défavorisés","Uniquement les élèves à très haut potentiel intellectuel (EHPI)","Principalement les élèves présentant des troubles de l'apprentissage","De façon strictement identique pour tous les profils d'élèves testés"],
+      correct: 0,
+      explain: "Les données, notamment les observations en REP et hors REP, suggèrent que les interventions métacognitives peuvent produire des effets différenciés selon les contextes — avec une sensibilité particulière pour les élèves de milieux défavorisés."
+    },
+    {
+      q: "Pourquoi le lobe frontal tardif à maturer implique-t-il de cibler les composantes malléables ?",
+      a: ["Certaines composantes MC sont plus plastiques à certains âges, il faut le savoir","Il faut attendre la maturité frontale complète avant d'enseigner la MC","La maturation tardive rend la MC inutile à enseigner avant le lycée","Toutes les composantes MC se développent exactement en même temps"],
+      correct: 0,
+      explain: "La connaissance du développement cérébral permet d'identifier quelles composantes métacognitives sont les plus malléables à quel âge — et donc où mettre le curseur pédagogique au bon moment pour un impact optimal."
+    },
+    {
+      q: "En quoi consiste l'enseignement explicite de la métacognition selon le toolkit EEF-CSEN ?",
+      a: ["Explicitation, modelage, temps de réflexion et ciblage dans la ZPD","Évaluation, correction, notation et retour sur les résultats obtenus","Lecture, relecture, mémorisation et vérification de la compréhension","Comparaison, classement, compétition et récompense des meilleurs"],
+      correct: 0,
+      explain: "Le toolkit EEF-CSEN identifie quatre leviers : explicitation (rendre visible l'implicite), modelage (verbaliser sa propre MC), temps de réflexion sur forces/fragilités, et ciblage dans la ZPD de chaque élève."
+    },
+    {
+      q: "Comment la MC et le concept de ZPD sont-ils complémentaires dans l'enseignement ?",
+      a: ["Les deux ciblent une zone d'apprentissage ni trop facile ni hors de portée","Ils sont indépendants — la ZPD s'applique aux contenus, la MC aux processus","La ZPD s'applique uniquement aux jeunes enfants, la MC aux adolescents","Ils se contredisent : la MC prône l'autonomie, la ZPD l'aide externe"],
+      correct: 0,
+      explain: "La ZPD (Vygotski) et la métacognition sont complémentaires : la ZPD cible le niveau d'apprentissage optimal (ni trop facile, ni hors de portée), et la MC fournit les outils pour que l'élève navigue lui-même dans cet espace avec l'aide de l'enseignant."
+    },
+    {
+      q: "Qu'est-ce que les 'expériences métacognitives' et pourquoi sont-elles importantes ?",
+      a: ["Émotions, jugements et sentiment de familiarité ressentis pendant une tâche","Toutes les expériences scolaires vécues au fil de la scolarité","Les exercices pratiques réalisés pour développer la métacognition","Les évaluations standardisées mesurant le niveau métacognitif global"],
+      correct: 0,
+      explain: "Les expériences métacognitives incluent le sentiment de savoir, la familiarité perçue, les jugements de compréhension — ce flux émotionnel-cognitif qui accompagne la cognition. Elles signalent si on comprend ou non, influençant les décisions de régulation."
+    },
+    {
+      q: "Pourquoi la MC est-elle peu enseignée malgré l'abondance des données ?",
+      a: ["La randomisation élimine les biais de sélection et compare des groupes équivalents","Les ERC sont plus rapides et moins coûteux que toutes les autres méthodes","Les ERC permettent d'observer directement la MC dans le cerveau des élèves","Les ERC sont robustes uniquement pour les interventions de type pharmaceutique"],
+      correct: 0,
+      explain: "Flavell lui-même notait ce paradoxe : il y a un immense fossé entre l'incroyable connaissance qu'on a sur la MC et la faculté de la mettre en place sur le terrain. C'est un défi de translation entre recherche et pratique."
+    },
+    {
+      q: "Comment le concept de transfer s'applique-t-il à la métacognition ?",
+      a: ["Entraîner la MC dans un domaine peut-il améliorer les résultats dans d'autres ?","Le transfer signifie transférer les élèves entre différentes classes","C'est le passage des connaissances MC vers les compétences MC","Le transfer désigne le fait de partager ses stratégies avec ses pairs"],
+      correct: 0,
+      explain: "La question du transfer est centrale en MC : entraîner une fonction (MC, inhibition, régulation émotionnelle) dans un domaine va-t-elle produire des effets sur les résultats disciplinaires ? La recherche teste précisément cette hypothèse."
+    },
+    {
+      q: "Quelle est la méthode la plus robuste pour évaluer l'impact d'une intervention MC ?",
+      a: ["L'essai randomisé contrôlé (ERC) avec groupe contrôle et groupe expérimental","L'observation en classe sans groupe de comparaison","Le questionnaire auprès des enseignants après l'intervention","La comparaison des notes avant et après sans groupe contrôle"],
+      correct: 0,
+      explain: "L'essai randomisé contrôlé (ERC) est la méthode la plus robuste : on tire au sort les enseignants dans les groupes contrôle et expérimental. C'est ce protocole qu'utilisent les recherches citées pour évaluer l'impact des interventions MC."
+    },
+    {
+      q: "Qu'est-ce que la 'prise de température' dans le monitoring métacognitif ?",
+      a: ["L'élève vérifie régulièrement s'il comprend et progresse comme prévu","L'élève évalue sa fièvre émotionnelle pour calmer son stress","L'enseignant observe le niveau d'engagement des élèves","L'élève compare sa progression à celle de ses camarades de classe"],
+      correct: 0,
+      explain: "La 'prise de température' est une métaphore du monitoring : l'élève a-t-il les moyens de savoir ce qui se passe dans sa tête et d'évaluer s'il est sur la bonne voie ? C'est la conscience en temps réel de son propre état cognitif."
+    },
+    {
+      q: "En quoi consiste la stratégie 'mettre un haut-parleur sur sa pensée métacognitive' ?",
+      a: ["Verbaliser à voix haute comment on pense, planifie et régule ses actions","Enregistrer les cours pour les réécouter ultérieurement en révision","Parler fort pour aider les élèves à se concentrer davantage","Amplifier la voix de l'enseignant pour atteindre tous les élèves"],
+      correct: 0,
+      explain: "Cette expression désigne le fait de rendre audible sa propre pensée métacognitive — verbaliser ce qu'on fait quand on réfléchit, planifie, se questionne — afin que les élèves puissent observer et s'approprier ces processus habituellement invisibles."
+    },
+    {
+      q: "Quel lien existe-t-il entre MC et erreur comme outil pédagogique ?",
+      a: ["La MC permet de voir l'erreur comme une information utile sur sa propre cognition","La MC vise uniquement à éviter les erreurs le plus tôt possible","L'erreur doit être cachée pour ne pas nuire à la confiance en soi","La MC implique que les enseignants ne commettent jamais d'erreurs"],
+      correct: 0,
+      explain: "La MC transforme le statut de l'erreur : au lieu d'un échec à cacher, elle devient une donnée sur son propre fonctionnement cognitif — signal de monitoring indiquant qu'une régulation est nécessaire. C'est une vision fondamentalement constructive."
+    },
+    {
+      q: "Qu'implique la MC pour la formation des enseignants, selon la recherche ?",
+      a: ["Les enseignants doivent eux-mêmes pratiquer la réflexivité sur leur enseignement","Il suffit de former les élèves, les enseignants n'ont pas besoin de MC","Les enseignants maîtrisent naturellement la MC sans formation spécifique","La formation MC des enseignants n'a aucun impact sur les élèves"],
+      correct: 0,
+      explain: "Si on demande aux élèves de voir l'erreur comme un outil d'apprentissage, les enseignants doivent l'accepter eux-mêmes dans leur pratique. La réflexivité est d'abord une posture de l'enseignant qui se lance dans de nouvelles pratiques."
+    },
+    {
+      q: "Qu'est-ce que l'autorégulation dans le cadre de la métacognition ?",
+      a: ["Réguler soi-même ses processus cognitifs grâce à la MC pour apprendre efficacement","Obéir aux règles de l'enseignant de façon autonome et disciplinée","Contrôler ses émotions pour éviter les distractions en classe","Gérer son emploi du temps de façon indépendante sans aide extérieure"],
+      correct: 0,
+      explain: "L'autorégulation désigne la capacité à diriger soi-même ses processus d'apprentissage grâce à la MC : planifier, ajuster en cours de route, évaluer et décider des prochaines étapes de façon autonome."
+    },
+    {
+      q: "Pourquoi les données sur la MC en maternelle sont-elles encore insuffisantes ?",
+      a: ["Elles identifient les régions cérébrales impliquées et composantes les plus ciblables","Elles prouvent que la MC est entièrement génétique et donc non modifiable","Elles montrent que la MC est localisée dans une seule zone cérébrale unique","Elles concluent que la MC ne peut pas être mesurée par imagerie cérébrale"],
+      correct: 0,
+      explain: "Les données scientifiques sur la métacognition sont beaucoup plus nombreuses pour la fin du primaire, le collège et le lycée. La maternelle est sous-représentée — en partie parce qu'évaluer la MC chez les très jeunes enfants pose des défis méthodologiques spécifiques."
+    },
+    {
+      q: "Quelle est la spécificité de l'intervention ERC testée sur la MC dans les classes françaises ?",
+      a: ["Observation en début et fin d'année en REP et hors REP avec groupe contrôle","Test unique réalisé uniquement dans des classes de lycée en zones favorisées","Questionnaire envoyé uniquement aux enseignants sans observation directe","Comparaison internationale sans groupe contrôle ni observation de terrain"],
+      correct: 0,
+      explain: "L'intervention étudiée combine : observations directes en classe, mesures en début et fin d'année, comparaisons en REP et hors REP, et protocole ERC avec groupe contrôle — ce qui en fait une recherche robuste sur la MC en contexte réel."
+    },
+    {
+      q: "Comment définir la 'connaissance déclarative' dans le cadre des connaissances MC ?",
+      a: ["Ce qu'on sait et peut verbaliser sur sa propre cognition et ses stratégies","Ce qu'on sait faire sans pouvoir forcément l'expliquer verbalement","Les connaissances issues des décisions prises en cours de tâche","Les faits disciplinaires appris en classe et récités lors des évaluations"],
+      correct: 0,
+      explain: "Les connaissances déclaratives MC sont verbalisables : 'Je sais que je mémorise mieux en me testant', 'Je sais que certaines tâches me demandent plus de ressources'. C'est le volet 'savoir que' de la métacognition, à distinguer du 'savoir faire' procédural."
+    },
+    {
+      q: "Qu'est-ce que la question 'comment je pourrais m'améliorer ?' traduit dans le cadre MC ?",
+      a: ["Une réflexion évaluative post-tâche orientée vers l'adaptation future","Une forme d'auto-critique négative nuisible à la confiance en soi","Une question réservée aux élèves en difficulté scolaire uniquement","Un type d'évaluation sommative que l'enseignant pose après correction"],
+      correct: 0,
+      explain: "Cette question est au cœur de l'évaluation métacognitive post-tâche. Elle oriente la réflexion vers l'adaptation future plutôt que le simple constat du résultat passé — c'est une posture de progrès continu, fondatrice de l'autorégulation."
+    },
+    {
+      q: "Quel est le lien entre MC et réduction concrète de l'écart REP / hors REP ?",
+      a: ["Les interventions MC montrent un effet notable en REP et une différence avec hors REP","Les interventions MC sont inefficaces en REP selon toutes les études","L'écart REP / hors REP est uniquement d'ordre socioéconomique et non cognitif","La MC creuse l'écart REP / hors REP car elle favorise les élèves aisés"],
+      correct: 0,
+      explain: "Les données collectées montrent un effet notable des interventions MC en REP, avec une différence observable par rapport aux classes hors REP — suggérant que la MC peut être un levier particulièrement puissant pour réduire les inégalités scolaires territoriales."
+    },
+    {
+      q: "Pourquoi la question 'la tâche était-elle facile ou difficile ?' est-elle métacognitive ?",
+      a: ["Elle amène l'élève à évaluer ses ressources cognitives mobilisées pendant la tâche","Elle permet simplement de classer les exercices par ordre de difficulté","C'est une question de motivation, pas de métacognition","Elle aide l'enseignant à adapter le niveau des prochains exercices"],
+      correct: 0,
+      explain: "Évaluer la difficulté d'une tâche est un acte métacognitif : il implique de réfléchir aux ressources cognitives qu'on a mobilisées, aux stratégies utilisées, et à leur adéquation. C'est une forme de connaissance métacognitive sur les tâches."
+    }
+  ],
+
+  expert: [
+    {
+      q: "Comment articuler les connaissances, compétences et expériences MC dans une séquence d'enseignement ?",
+      a: ["Les connaissances éclairent les choix, les compétences les actualisent, les expériences les ajustent","Les trois composantes fonctionnent de façon totalement indépendante l'une de l'autre","Il suffit de développer les connaissances MC pour que les compétences suivent","Les expériences MC remplacent les connaissances et compétences avec le temps"],
+      correct: 0,
+      explain: "L'idéal est que les trois composantes interagissent : les connaissances MC éclairent les choix stratégiques, les compétences les actualisent en acte, et les expériences (jugements, sentiments) affinent et régulent l'ensemble — une boucle continue."
+    },
+    {
+      q: "Analyser : un élève planifie bien mais ne monitore pas du tout. Quel est l'impact probable ?",
+      a: ["En développant une conscience plus précise de ce qu'on sait et ne sait pas","En augmentant la confiance en soi et réduisant les doutes sur ses compétences","En éliminant totalement les biais cognitifs grâce à un entraînement régulier","En permettant aux élèves de tout savoir avant d'être confrontés à une tâche"],
+      correct: 0,
+      explain: "La planification seule est insuffisante. Sans monitoring, l'élève ne détecte pas les écarts entre sa prévision et sa réalisation. Il peut s'engager sur la mauvaise voie sans le savoir. Les trois étapes forment un système interdépendant."
+    },
+    {
+      q: "Pourquoi le paradoxe de Flavell entre connaissance et pratique est-il si résistant ?",
+      a: ["Savoir qu'une chose est efficace ne suffit pas à changer des habitudes automatisées","Les enseignants manquent simplement d'informations sur les bénéfices de la MC","Il suffirait de quelques formations pour éliminer totalement ce fossé","Le fossé existe uniquement dans les pays sans politique éducative forte"],
+      correct: 0,
+      explain: "Le fossé entre savoir et faire est structurel : les pratiques pédagogiques sont des habitudes souvent automatisées. Les changer requiert une formation, un accompagnement, un espace de réflexivité — exactement ce que la MC elle-même préconise pour les élèves."
+    },
+    {
+      q: "Comment les neurosciences éclairent-elles les composantes MC les plus malléables selon l'âge ?",
+      a: ["Elles permettent d'identifier les fenêtres de plasticité optimales pour chaque composante","Elles prouvent que la MC ne peut être développée qu'après 18 ans","Elles montrent que toutes les composantes MC maturent exactement en même temps","Elles suggèrent que la génétique détermine entièrement les capacités MC"],
+      correct: 0,
+      explain: "La neuro-imagerie et les études développementales permettent d'identifier quelles composantes frontales sont plus malléables à quel âge — information cruciale pour calibrer les interventions pédagogiques selon le bon moment développemental."
+    },
+    {
+      q: "Comment la MC peut-elle réduire les inégalités liées au capital culturel familial ?",
+      a: ["En rendant explicites des stratégies que les familles cultivées transmettent implicitement","En compensant toutes les inégalités socioéconomiques par l'effort cognitif","En remplaçant les connaissances disciplinaires par des compétences MC génériques","La MC ne peut pas réduire les inégalités structurelles selon les données disponibles"],
+      correct: 0,
+      explain: "Les familles à fort capital culturel transmettent implicitement des stratégies métacognitives (se questionner, planifier, se corriger). Enseigner explicitement la MC à l'école démocratise ces stratégies — réduisant l'avantage des élèves qui les reçoivent déjà à la maison."
+    },
+    {
+      q: "Analyser : un enseignant donne uniquement des conseils sans jamais modéliser sa propre MC. Quelle est la limite ?",
+      a: ["Les processus restent invisibles — l'élève ne peut pas observer ce qu'il doit développer","Les conseils seuls suffisent si les élèves sont suffisamment motivés","Le modelage n'apporte aucune valeur ajoutée par rapport aux conseils","Les conseils sont toujours plus efficaces car ils vont droit au but"],
+      correct: 0,
+      explain: "Les conseils verbaux décrivent des processus qui restent invisibles. Le modelage les rend observables. Sans modélisation, l'élève ne sait pas concrètement à quoi ressemble une planification ou un monitoring en acte — la prescription sans exemple reste abstraite."
+    },
+    {
+      q: "Comment articuler MC et growth mindset pour maximiser l'impact sur la réussite ?",
+      a: ["Observer les comportements, questionnaire pré/post et mesures de transfert disciplinaire","Comparer uniquement les notes avant et après l'intervention dans la même classe","Demander aux enseignants s'ils ont l'impression que les élèves ont progressé","Mesurer le temps passé sur les tâches scolaires avant et après l'intervention"],
+      correct: 0,
+      explain: "Le growth mindset (croire qu'on peut s'améliorer) est la condition motivationnelle ; la MC en est l'outil cognitif. L'un sans l'autre est insuffisant : croire qu'on peut progresser sans savoir comment, ou avoir des outils sans croire à leur utilité, limite l'impact."
+    },
+    {
+      q: "Pourquoi le concept de transfer est-il central dans l'évaluation des interventions MC ?",
+      a: ["Si la MC ne se transfère pas aux disciplines, son intérêt pédagogique est limité","Le transfer ne s'applique pas à la MC car elle est une compétence générique","Le transfer ne peut être mesuré scientifiquement dans un contexte scolaire","Toute intervention MC se transfère automatiquement à toutes les disciplines"],
+      correct: 0,
+      explain: "La question est cruciale : si entraîner la MC ne produit d'effets que là où elle est enseignée, son intérêt est limité. Si elle se transfère — amélioration des résultats dans d'autres disciplines — son impact justifie d'y consacrer du temps pédagogique."
+    },
+    {
+      q: "Comment distinguer une auto-évaluation superficielle d'une véritable réflexion métacognitive ?",
+      a: ["L'une note simplement les résultats, l'autre interroge les processus et les causes","La superficielle est orale, la véritable est écrite et formalisée","L'une est faite par les élèves, l'autre par l'enseignant à leur place","La superficielle dure 5 min, la véritable nécessite au moins 30 minutes"],
+      correct: 0,
+      explain: "Une auto-évaluation superficielle se contente de constater ('j'ai eu X/20'). Une vraie réflexion métacognitive interroge : pourquoi ce résultat ? Quelle stratégie ai-je utilisée ? Était-elle efficace ? Comment m'améliorer ? C'est la différence entre mesurer et comprendre."
+    },
+    {
+      q: "Analyser : deux élèves ont le même résultat mais l'un a planifié et l'autre non. Quelle différence attendue dans le long terme ?",
+      a: ["Celui qui a planifié développe une MC qui lui servira dans de futurs contextes différents","Les deux progresseront exactement de la même façon sur le long terme","Celui qui n'a pas planifié est plus efficace car il économise de l'énergie cognitive","Les résultats immédiats sont le seul indicateur pertinent de l'apprentissage"],
+      correct: 0,
+      explain: "Le même résultat immédiat peut masquer des trajectoires très différentes. Celui qui a planifié développe une compétence métacognitive transférable à de nouveaux contextes. Celui qui n'a pas planifié reste dépendant du hasard ou de l'aide extérieure pour les tâches futures."
+    },
+    {
+      q: "Pourquoi les ERC sont-ils la méthode la plus robuste pour évaluer les interventions MC ?",
+      a: ["La randomisation élimine les biais de sélection — on compare des groupes équivalents","Les ERC sont plus rapides et moins coûteux que les autres méthodes","Les ERC permettent d'observer la MC directement dans le cerveau des élèves","Les ERC sont robustes uniquement pour les interventions pharmaceutiques"],
+      correct: 0,
+      explain: "La randomisation est le cœur de la robustesse des ERC : en tirant au sort l'attribution aux groupes, on s'assure que les différences observées sont dues à l'intervention et non à des caractéristiques préexistantes des participants. C'est le gold standard des études d'impact."
+    },
+    {
+      q: "Comment la MC peut-elle modifier le statut de l'erreur dans une culture scolaire ?",
+      a: ["Elle transforme l'erreur de menace à l'identité en signal d'information cognitif utile","Elle supprime les erreurs en entraînant une planification parfaite","Elle rend les erreurs invisibles pour ne pas décourager les élèves","Elle accepte les erreurs mais sans chercher à comprendre leur origine"],
+      correct: 0,
+      explain: "La MC opère un changement de paradigme sur l'erreur : au lieu d'une menace à l'image de soi (à cacher), elle devient une donnée de monitoring (signal cognitif indiquant une régulation nécessaire). Ce changement de statut est fondamental pour l'apprentissage autorégulé."
+    },
+    {
+      q: "Pourquoi enseigner la MC exige-t-il que les enseignants soient eux-mêmes réflexifs ?",
+      a: ["On ne peut pas demander aux élèves ce qu'on ne pratique pas soi-même","Il suffit de transmettre les outils MC sans être soi-même réflexif","La réflexivité de l'enseignant est indépendante de celle des élèves","Les enseignants n'ont pas besoin d'être réflexifs si le manuel est bon"],
+      correct: 0,
+      explain: "La cohérence pédagogique exige que l'enseignant incarne ce qu'il enseigne. Si on demande aux élèves de voir l'erreur comme un outil, l'enseignant doit accepter de se lancer dans de nouvelles pratiques et de réfléchir sur ses propres erreurs — la posture est le message."
+    },
+    {
+      q: "Comment les données neuroscientifiques de Fleur et al. (2021) enrichissent-elles la compréhension de la MC ?",
+      a: ["Elles identifient les régions cérébrales impliquées et les composantes les plus ciblables","Elles prouvent que la MC est entièrement génétique et non modifiable","Elles montrent que la MC est localisée dans une seule zone cérébrale précise","Elles suggèrent que la MC ne peut pas être mesurée par imagerie cérébrale"],
+      correct: 0,
+      explain: "Fleur et al. (2021) identifient les régions cérébrales impliquées dans la métacognition (méta-connaissances et méta-contrôle dans le cortex préfrontal). Ces données permettent d'identifier quelles composantes sont les plus malléables et donc les plus prometteuses pour les interventions."
+    },
+    {
+      q: "Quelle est la différence entre enseignement de la MC 'dans la discipline' et 'hors discipline' ?",
+      a: ["Elle transforme l'erreur de menace identitaire en signal d'information cognitif","Elle supprime les erreurs en entraînant une planification initiale parfaite","Elle rend les erreurs invisibles pour ne pas décourager les élèves fragiles","Elle accepte les erreurs mais sans chercher à en comprendre l'origine précise"],
+      correct: 0,
+      explain: "La recherche suggère que développer la MC directement dans le contexte des disciplines (en l'ancrant dans des tâches authentiques) est plus efficace que des ateliers génériques hors discipline. La MC doit être enseignée comme partie intégrante des apprentissages, pas comme un module séparé."
+    },
+    {
+      q: "Comment expliquer que les élèves SSE- bénéficient davantage des interventions MC ?",
+      a: ["Ils ont moins accès à la MC implicite transmise en famille — l'enseignement explicite compense","Les élèves SSE- ont des capacités cognitives naturellement plus développées","Les enseignants font davantage d'efforts avec les élèves de milieux défavorisés","Les interventions MC sont conçues spécialement pour les milieux défavorisés"],
+      correct: 0,
+      explain: "Les élèves SSE+ bénéficient souvent d'une transmission implicite de stratégies métacognitives en famille. Les élèves SSE- en sont moins pourvus — l'enseignement explicite de la MC à l'école compense cette différence, ce qui explique un impact proportionnellement plus fort."
+    },
+    {
+      q: "Pourquoi la question 'avons-nous appris aux élèves à se poser ces questions ?' est-elle centrale ?",
+      a: ["En développant le sentiment de compétence et d'autonomie, moteurs de la motivation","La MC n'a aucun lien démontré avec la motivation des apprenants scolaires","Elle remplace la motivation par des stratégies plus fiables et stables","Elle augmente la motivation uniquement pour les tâches très difficiles précisément"],
+      correct: 0,
+      explain: "Cette question pointe un angle mort systémique : l'école enseigne quoi penser mais rarement comment penser sur sa propre pensée. Les contenus disciplinaires sont présents, mais les processus métacognitifs qui permettent de les maîtriser durablement restent implicites."
+    },
+    {
+      q: "Comment la MC s'articule-t-elle avec le concept de 'judgment of learning' (JOL) ?",
+      a: ["Elle mobilise la réflexivité de l'élève, une ressource interne qui ne coûte rien","Elle est facile à enseigner et ne demande aucun effort particulier aux enseignants","Son coût faible s'explique par une totale absence de preuves scientifiques","Elle est efficace uniquement parce qu'elle est peu chronophage en classe"],
+      correct: 0,
+      explain: "Les 'jugements d'apprentissage' (JOL — 'ai-je appris ceci ?') sont des expériences métacognitives au cœur du monitoring. Ils permettent à l'élève d'évaluer son propre état d'apprentissage — une compétence clé pour l'autorégulation efficace."
+    },
+    {
+      q: "En quoi la MC peut-elle être un levier contre l'effet Dunning-Kruger en éducation ?",
+      a: ["Elle développe une conscience plus précise de ce qu'on sait et ne sait pas","Elle augmente la confiance en soi et réduit les doutes sur ses compétences","Elle élimine totalement les biais cognitifs par l'entraînement régulier","Elle permet aux élèves de tout savoir avant d'être confrontés à une tâche"],
+      correct: 0,
+      explain: "L'effet Dunning-Kruger est lié à une mauvaise calibration de sa propre compétence. La MC développe précisément la conscience de ses forces et fragilités réelles — réduisant l'écart entre compétence perçue et compétence réelle, une forme de calibration métacognitive."
+    },
+    {
+      q: "Analyser : un programme scolaire intègre la MC uniquement comme module indépendant de 2h/semaine. Quelle limite principale ?",
+      a: ["La MC est décontextualisée — son transfert aux disciplines reste limité et fragile","2h par semaine est insuffisant pour développer une MC durable et efficace","Ce format est le plus recommandé par les méta-analyses sur la MC","La MC ne peut jamais être enseignée de façon structurée dans le temps scolaire"],
+      correct: 0,
+      explain: "Enseigner la MC comme module indépendant déconnecté des disciplines crée des difficultés de transfer. Les données suggèrent que la MC est plus efficace quand elle est intégrée dans les apprentissages disciplinaires eux-mêmes — ancrée dans des tâches authentiques."
+    },
+    {
+      q: "Comment la MC peut-elle rendre l'apprentissage plus efficace face à l'illusion de savoir ?",
+      a: ["En développant la capacité à distinguer reconnaissance facile et rappel réel","En augmentant la quantité de révisions pour contrecarrer l'illusion","En éliminant les évaluations qui créent l'illusion de maîtrise","En remplaçant les examens par des auto-évaluations non contraignantes"],
+      correct: 0,
+      explain: "L'illusion de savoir (penser maîtriser ce qu'on reconnaît facilement) est un piège MC classique. La MC développe la capacité à tester réellement sa maîtrise — distinguer ce qu'on reconnaît de ce qu'on peut réellement rappeler et utiliser de façon autonome."
+    },
+    {
+      q: "Quelle est la limite méthodologique principale de certaines études sur l'impact MC en classe ?",
+      a: ["L'absence de pré-test empêche d'éliminer le biais d'échantillonnage initial","Les études sur la MC sont toutes frauduleuses ou biaisées","La MC ne peut pas être mesurée de façon objective dans un contexte scolaire","Toutes les études MC souffrent des mêmes limites sans exception notable"],
+      correct: 0,
+      explain: "Une limite importante de certaines études est l'absence de pré-test : sans mesure du niveau initial, on ne peut pas retirer le biais d'échantillonnage ni savoir si ce sont les élèves initialement plus faibles ou plus forts qui progressent davantage."
+    },
+    {
+      q: "Comment la MC peut-elle agir sur la motivation intrinsèque des élèves ?",
+      a: ["En développant le sentiment de compétence et d'autonomie, moteurs de la motivation intrinsèque","La MC n'a aucun lien démontré avec la motivation des apprenants","Elle remplace la motivation par des stratégies plus fiables et efficaces","Elle augmente la motivation uniquement pour les tâches très difficiles"],
+      correct: 0,
+      explain: "La MC nourrit la motivation intrinsèque via le sentiment de compétence (je sais que je peux progresser) et l'autonomie (je dispose des outils pour le faire). Ces deux besoins psychologiques fondamentaux (Deci & Ryan) sont directement alimentés par le développement métacognitif."
+    },
+    {
+      q: "En synthèse, pourquoi la MC est-elle qualifiée d'intervention 'à fort impact pour un faible coût' ?",
+      a: ["Elle mobilise la réflexivité de l'élève — une ressource interne qui ne coûte rien d'externe","Elle est facile à enseigner et ne demande aucun effort aux enseignants","Son coût faible s'explique par l'absence totale de preuves scientifiques","Elle est efficace uniquement parce qu'elle est peu chronophage en classe"],
+      correct: 0,
+      explain: "Le rapport coût/impact de la MC est exceptionnel car elle mobilise une ressource intrinsèque à l'élève — sa capacité réflexive. Elle ne nécessite pas de matériaux coûteux mais une posture et des pratiques pédagogiques spécifiques. C'est une intervention à fort retour sur investissement humain."
+    },
+    {
+      q: "Pourquoi enseigner la MC sans changer la culture de l'erreur dans la classe est-il paradoxal ?",
+      a: ["La MC nécessite de voir l'erreur comme outil — une culture punitive la rend inutilisable","La culture de l'erreur est indépendante du développement de la MC","Il est possible d'enseigner efficacement la MC dans tout type de climat scolaire","La culture de l'erreur concerne uniquement la discipline, pas la cognition"],
+      correct: 0,
+      explain: "La MC suppose que l'élève puisse monitorer ses erreurs, les analyser et les utiliser comme signal de régulation. Dans une culture où l'erreur est une menace à l'identité, cette régulation est bloquée par la peur. Développer la MC sans transformer le rapport à l'erreur crée une contradiction fondamentale."
+    },
+    {
+      q: "Comment évaluer concrètement si une intervention MC a eu un effet sur les élèves ?",
+      a: ["Observer les comportements en classe, questionnaire MC pré/post, mesures de transfert disciplinaire","Comparer uniquement les notes avant et après l'intervention dans la même classe","Demander aux enseignants s'ils ont l'impression que les élèves ont progressé","Mesurer le temps passé sur les tâches scolaires avant et après l'intervention"],
+      correct: 0,
+      explain: "Une évaluation robuste d'une intervention MC combine : observation directe des comportements métacognitifs en classe, questionnaires validés (type JMAI) en pré et post-test, et mesures de transfert aux résultats disciplinaires — le tout avec un groupe contrôle si possible."
+    }
+  ]
+};
+
+const LEVELS = ['decouvre', 'alaise', 'expert'];
+const LEVEL_NAMES = { decouvre: 'Je découvre', alaise: 'Je suis à l\'aise', expert: 'J\'approche de l\'expertise' };
+const LEVEL_ICONS = { decouvre: '🌱', alaise: '⚡', expert: '🔬' };
+const LEVEL_DESCS = { decouvre: 'Repérage & compréhension explicite', alaise: 'Liens, nuances & distinctions fines', expert: 'Analyse, transfert & cas complexes' };
+const PASS_SCORE = 80;
+const Q_PER_SESSION = 10;
+
+let state = { unlockedLevel: 0, completedLevels: [], currentLevel: 0, sessionQuestions: [], currentQ: 0, score: 0, errors: [], answered: false };
+
+function loadState() {
+  try { const s = localStorage.getItem('metacog_quiz_state'); if (s) { const sv = JSON.parse(s); state.unlockedLevel = sv.unlockedLevel || 0; state.completedLevels = sv.completedLevels || []; } } catch(e) {}
+}
+function saveState() {
+  try { localStorage.setItem('metacog_quiz_state', JSON.stringify({ unlockedLevel: state.unlockedLevel, completedLevels: state.completedLevels })); } catch(e) {}
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function renderHome() {
+  const grid = document.getElementById('levels-grid');
+  grid.innerHTML = '';
+  LEVELS.forEach((level, i) => {
+    const unlocked = i <= state.unlockedLevel;
+    const completed = state.completedLevels.includes(level);
+    grid.innerHTML += `<div class="level-card ${completed ? 'completed' : unlocked ? 'unlocked' : 'locked'}">
+      ${completed ? '<div class="lc-check">✓</div>' : ''}
+      <div class="lc-icon">${LEVEL_ICONS[level]}</div>
+      <div class="lc-name">${LEVEL_NAMES[level]}</div>
+      <div class="lc-desc">${LEVEL_DESCS[level]}</div>
+    </div>`;
+  });
+  const allDone = state.completedLevels.length === 3;
+  const btn = document.getElementById('btn-start');
+  if (allDone) { btn.textContent = '🪞 Voir mon badge'; btn.onclick = () => showScreen('badge'); }
+  else { btn.textContent = `Commencer — ${LEVEL_NAMES[LEVELS[state.unlockedLevel]]} →`; btn.onclick = startCurrentLevel; }
+}
+function startCurrentLevel() {
+  const level = LEVELS[state.unlockedLevel];
+  const pool = shuffle(QUESTIONS[level]).slice(0, Q_PER_SESSION);
+  state.sessionQuestions = pool.map(q => {
+    const answers = q.a.map((text, i) => ({ text, originalIndex: i }));
+    const shuffled = shuffle(answers);
+    const newCorrect = shuffled.findIndex(a => a.originalIndex === q.correct);
+    return { q: q.q, a: shuffled.map(a => a.text), correct: newCorrect, explain: q.explain };
+  });
+  state.currentQ = 0; state.score = 0; state.errors = [];
+  state.currentLevel = state.unlockedLevel;
+  showScreen('quiz'); renderQuestion();
+}
+function renderQuestion() {
+  const q = state.sessionQuestions[state.currentQ];
+  const tagClasses = ['tag-decouvre', 'tag-alaise', 'tag-expert'];
+  document.getElementById('quiz-level-tag').textContent = LEVEL_NAMES[LEVELS[state.currentLevel]];
+  document.getElementById('quiz-level-tag').className = 'quiz-level-tag ' + tagClasses[state.currentLevel];
+  document.getElementById('quiz-progress').textContent = `Q ${state.currentQ + 1}/${Q_PER_SESSION}`;
+  document.getElementById('quiz-score-mini').textContent = `Score : ${state.score}%`;
+  document.getElementById('q-num').textContent = `Question ${state.currentQ + 1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-fill').style.width = (state.currentQ / Q_PER_SESSION * 100) + '%';
+  const list = document.getElementById('answers-list');
+  const letters = ['A','B','C','D'];
+  list.innerHTML = '';
+  q.a.forEach((ans, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.innerHTML = `<span class="ans-letter">${letters[i]}</span><span>${ans}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    list.appendChild(btn);
+  });
+  document.getElementById('feedback-box').style.display = 'none';
+  document.getElementById('btn-next').style.display = 'none';
+  state.answered = false;
+}
+function selectAnswer(idx) {
+  if (state.answered) return;
+  state.answered = true;
+  const q = state.sessionQuestions[state.currentQ];
+  const btns = document.querySelectorAll('.answer-btn');
+  const isCorrect = idx === q.correct;
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.correct) btn.classList.add('correct');
+    else if (i === idx && !isCorrect) btn.classList.add('wrong');
+    else btn.classList.add('dimmed');
+  });
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box ' + (isCorrect ? 'correct' : 'wrong');
+  fb.style.display = 'block';
+  document.getElementById('fb-verdict').textContent = isCorrect ? '✓ Bonne réponse !' : '✗ Pas tout à fait…';
+  document.getElementById('fb-explain').textContent = q.explain;
+  if (isCorrect) { state.score += 10; document.getElementById('quiz-score-mini').textContent = `Score : ${state.score}%`; }
+  else { state.errors.push({ question: q.q, chosen: q.a[idx], correct: q.a[q.correct], explain: q.explain }); }
+  document.getElementById('btn-next').style.display = 'block';
+  document.getElementById('btn-next').textContent = state.currentQ < Q_PER_SESSION - 1 ? 'Question suivante →' : 'Voir mes résultats →';
+}
+function nextQuestion() {
+  state.currentQ++;
+  if (state.currentQ < Q_PER_SESSION) renderQuestion();
+  else showResults();
+}
+function showResults() {
+  showScreen('results');
+  const pass = state.score >= PASS_SCORE;
+  const hero = document.getElementById('result-hero');
+  hero.className = 'result-hero ' + (pass ? 'pass' : 'fail');
+  document.getElementById('result-prog-bar').style.background = pass ? 'rgba(255,255,255,0.25)' : 'var(--gray-200)';
+  document.getElementById('result-prog-fill').style.background = pass ? 'rgba(255,255,255,0.85)' : 'var(--coral)';
+  document.getElementById('result-emoji').textContent = pass ? '🎉' : '💡';
+  document.getElementById('result-score').textContent = state.score + '%';
+  setTimeout(() => { document.getElementById('result-prog-fill').style.width = state.score + '%'; }, 100);
+  document.getElementById('result-verdict').textContent = pass ? 'Niveau validé — bien joué !' : `Il faut 80% pour passer. Encore ${80 - state.score}% manquants !`;
+  const errSec = document.getElementById('errors-section');
+  if (state.errors.length > 0) {
+    errSec.style.display = 'block';
+    document.getElementById('errors-list').innerHTML = state.errors.map(e => `<div class="error-item">
+      <div class="error-q">❓ ${e.question}</div>
+      <div class="error-yours">✗ Votre réponse : ${e.chosen}</div>
+      <div class="error-correct">✓ Bonne réponse : ${e.correct}</div>
+      <div class="error-explain">💡 ${e.explain}</div>
+    </div>`).join('');
+  } else { errSec.style.display = 'none'; }
+  const btnNext = document.getElementById('btn-next-level');
+  if (pass) {
+    const levelKey = LEVELS[state.currentLevel];
+    if (!state.completedLevels.includes(levelKey)) state.completedLevels.push(levelKey);
+    const nextIdx = state.currentLevel + 1;
+    if (nextIdx < LEVELS.length) state.unlockedLevel = Math.max(state.unlockedLevel, nextIdx);
+    saveState();
+    btnNext.textContent = state.completedLevels.length === 3 ? '🪞 Récupérer mon badge →' : `Niveau suivant : ${LEVEL_NAMES[LEVELS[nextIdx]]} →`;
+    btnNext.style.display = 'block';
+  } else { btnNext.style.display = 'none'; }
+}
+function nextLevelOrBadge() {
+  if (state.completedLevels.length === 3) showScreen('badge');
+  else { state.unlockedLevel = Math.min(state.currentLevel + 1, LEVELS.length - 1); showScreen('home'); renderHome(); }
+}
+function retryLevel() { showScreen('home'); renderHome(); }
+function resetAll() { state.unlockedLevel = 0; state.completedLevels = []; saveState(); showScreen('home'); renderHome(); }
+function confirmReset() {
+  if (confirm('Effacer tous les scores et recommencer depuis zéro ?')) {
+    localStorage.removeItem('metacog_quiz_state');
+    state.unlockedLevel = 0; state.completedLevels = [];
+    showScreen('home'); renderHome();
+  }
+}
+
+loadState(); renderHome(); showScreen('home');
+</script>
+</body>
+</html>
